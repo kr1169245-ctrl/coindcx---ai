@@ -1,0 +1,26 @@
+name: 24x7 AI Market Brain
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  think_and_backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - run: python brain.py
+      - name: Save 24x7 AI Memory
+        run: |
+          git config user.name "AI-Trader-Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add live_state.json
+          git commit -m "24x7 auto scan & backtest update" || exit 0
+          git push
