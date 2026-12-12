@@ -3,205 +3,438 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#090d16">
+<meta name="theme-color" content="#070b14">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>CoinDCX AI Order-Flow Terminal</title>
+<title>CoinDCX AI Pro Terminal</title>
 <style>
   :root {
-    --bg: #090d16; --card: #111827; --border: #1f2937;
+    --bg: #070b14; --card: #111827; --border: #1f2937;
     --text: #f3f4f6; --muted: #9ca3af; --green: #10b981;
     --red: #ef4444; --blue: #3b82f6; --amber: #f59e0b;
   }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 80px; }
-  .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 72px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #0b1120; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
   .badge { background: rgba(16,185,129,0.15); color: var(--green); padding: 4px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
-  .coins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
-  .coin-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 10px 4px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
-  .coin-btn.active { border-color: var(--blue); background: rgba(59,130,246,0.15); }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-  .signal-box { padding: 12px; border-radius: 10px; margin-top: 8px; font-weight: 700; }
-  .sig-buy { background: rgba(16,185,129,0.15); border: 1px solid var(--green); color: var(--green); }
-  .sig-sell { background: rgba(239,68,68,0.15); border: 1px solid var(--red); color: var(--red); }
-  .sig-wait { background: rgba(245,158,11,0.12); border: 1px solid var(--amber); color: var(--amber); }
+  .page { display: none; padding: 12px; }
+  .page.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  .input-row { display: flex; gap: 8px; }
+  input { flex: 1; background: #090e1a; border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 8px; font-size: 14px; }
+  button.primary { background: var(--blue); color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  .queue-item { display: flex; justify-content: space-between; align-items: center; padding: 11px; background: #0c1220; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+  .tag-active { background: rgba(16,185,129,0.2); color: var(--green); padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+  .tag-near { background: rgba(245,158,11,0.2); color: var(--amber); padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+  .tag-watch { background: rgba(156,163,175,0.15); color: var(--muted); padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; }
+  canvas { width: 100%; height: 240px; background: #080d18; border-radius: 10px; border: 1px solid var(--border); display: block; margin-top: 8px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; text-align: center; }
-  .stat-box { background: #0d1320; padding: 8px; border-radius: 8px; border: 1px solid var(--border); }
-  .stat-label { font-size: 11px; color: var(--muted); }
-  .stat-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
-  .input-row { display: flex; gap: 8px; margin-top: 8px; }
-  input { flex: 1; background: #0d1320; border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 8px; font-size: 14px; }
-  button.primary { background: var(--blue); color: white; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-  .chat-log { max-height: 180px; overflow-y: auto; font-size: 13px; line-height: 1.45; background: #0d1320; padding: 10px; border-radius: 8px; margin-bottom: 8px; }
-  .lesson { font-size: 12px; color: #d1d5db; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .stat-box { background: #090e1a; padding: 8px; border-radius: 8px; border: 1px solid var(--border); }
+  .stat-label { font-size: 10px; color: var(--muted); }
+  .stat-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30; }
+  .nav-btn { background: none; border: none; color: var(--muted); padding: 10px 4px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .nav-btn.active { color: #60a5fa; border-top: 2px solid var(--blue); }
+  .chat-log { height: 290px; overflow-y: auto; background: #090e1a; padding: 10px; border-radius: 10px; font-size: 13px; line-height: 1.5; margin-bottom: 8px; border: 1px solid var(--border); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 5px 9px; border-radius: 99px; font-size: 11px; cursor: pointer; }
   .small { font-size: 11px; color: var(--muted); }
 </style>
 </head>
 <body>
 
-<div class="header">
+<div class="topbar">
   <div>
-    <div style="font-weight:800;font-size:16px;">CoinDCX AI Brain</div>
-    <div class="small" id="syncTime">24×7 Cloud Sync ho raha hai...</div>
+    <div style="font-weight:800;font-size:15px;">CoinDCX AI Order-Flow</div>
+    <div class="small" id="syncStatus">24×7 Brain Syncing...</div>
   </div>
-  <span class="badge" id="scanCount">LIVE 24×7</span>
+  <span class="badge" id="coinCountBadge">ALL COINS</span>
 </div>
 
-<div class="coins">
-  <button class="coin-btn active" onclick="selectCoin('SOLUSDT', this)">SOL</button>
-  <button class="coin-btn" onclick="selectCoin('FILUSDT', this)">FIL</button>
-  <button class="coin-btn" onclick="selectCoin('ZECUSDT', this)">ZEC</button>
-  <button class="coin-btn" onclick="selectCoin('BTCUSDT', this)">BTC</button>
+<!-- TAB 1: SERIAL TRADE QUEUE & ALL COINS -->
+<div id="tab-queue" class="page active">
+  <div class="card">
+    <div class="input-row">
+      <input type="text" id="searchCoinInput" placeholder="Koi bhi CoinDCX coin khojo (jaise PEPE, SUI, WIF)" oninput="filterCoins()">
+      <button class="primary" onclick="openSearchedCoin()">Chart</button>
+    </div>
+    <div class="small" style="margin-top:6px;">Serial-wise list: Pehle Active Trade, phir Aane Wala Setup, phir baaki saare coins. Tap karke Chart dekhein.</div>
+  </div>
+  <div id="serialListContainer"></div>
 </div>
 
-<div class="card">
-  <div style="display:flex;justify-content:space-between;align-items:center;">
-    <span style="font-size:18px;font-weight:800;" id="coinTitle">SOL/USDT</span>
-    <span style="font-size:18px;font-weight:800;color:#60a5fa;" id="coinPrice">--</span>
+<!-- TAB 2: CHART + BUY/SELL MARKERS + INR CALC -->
+<div id="tab-chart" class="page">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <span style="font-size:18px;font-weight:800;" id="chartCoinTitle">SOL/USDT</span>
+        <span class="badge" id="chartSignalBadge" style="margin-left:6px;">LOADING</span>
+      </div>
+      <span style="font-size:17px;font-weight:800;color:#60a5fa;" id="chartLivePrice">--</span>
+    </div>
+    <div class="small" id="chartSubInfo">15m Institutional Liquidity Chart | Buy/Sell Levels Marked</div>
+
+    <canvas id="priceChart" width="600" height="280"></canvas>
+
+    <div class="grid-3">
+      <div class="stat-box"><div class="stat-label">BUY / ENTRY ZONE</div><div class="stat-val" style="color:#60a5fa" id="mEntry">--</div></div>
+      <div class="stat-box"><div class="stat-label">STOP-LOSS (SL)</div><div class="stat-val" style="color:var(--red)" id="mSl">--</div></div>
+      <div class="stat-box"><div class="stat-label">SELL / TARGET</div><div class="stat-val" style="color:var(--green)" id="mTp">--</div></div>
+    </div>
+
+    <p style="font-size:13px;line-height:1.45;margin:10px 0 0 0;color:#e5e7eb;" id="chartHindiReason">--</p>
   </div>
-  <div class="small" id="oiInfo">Open Interest: -- | USDT/INR: ₹88.0</div>
 
-  <div class="signal-box sig-wait" id="signalBanner">Data load ho raha hai...</div>
-  <p style="font-size:13px;line-height:1.5;margin:10px 0 0 0;color:#e5e7eb;" id="hindiReason">
-    24×7 background scanner se latest liquidity aur stop-loss sweep data aate hi yahan simple Hindi mein reason dikhega.
-  </p>
-
-  <div class="grid-3">
-    <div class="stat-box"><div class="stat-label">Exact Entry</div><div class="stat-val" id="entryVal">--</div></div>
-    <div class="stat-box"><div class="stat-label">Stop-Loss</div><div class="stat-val" style="color:var(--red)" id="slVal">--</div></div>
-    <div class="stat-box"><div class="stat-label">Target</div><div class="stat-val" style="color:var(--green)" id="tpVal">--</div></div>
+  <div class="card">
+    <div style="font-weight:700;font-size:13px;">CoinDCX INR (₹) Position Calculator</div>
+    <div class="input-row" style="margin-top:8px;">
+      <input type="number" id="capInr" value="2000" placeholder="Margin ₹" oninput="updateInrCalc()">
+      <input type="number" id="levInr" value="10" placeholder="Leverage" oninput="updateInrCalc()">
+    </div>
+    <div class="grid-3">
+      <div class="stat-box"><div class="stat-label">Target Profit (Net)</div><div class="stat-val" style="color:var(--green)" id="inrProf">₹0</div></div>
+      <div class="stat-box"><div class="stat-label">SL Loss (Max)</div><div class="stat-val" style="color:var(--red)" id="inrLoss">₹0</div></div>
+      <div class="stat-box"><div class="stat-label">USDT/INR Rate</div><div class="stat-val" id="inrRate">₹88.0</div></div>
+    </div>
   </div>
 </div>
 
-<div class="card">
-  <div style="font-weight:700;font-size:14px;">CoinDCX INR (₹) Profit / Risk Calculator</div>
-  <div class="input-row">
-    <input type="number" id="capInr" value="2000" placeholder="Capital ₹" oninput="calcInr()">
-    <input type="number" id="levInr" value="10" placeholder="Leverage (e.g. 10)" oninput="calcInr()">
-  </div>
-  <div class="grid-3">
-    <div class="stat-box"><div class="stat-label">Est. Profit (Net)</div><div class="stat-val" style="color:var(--green)" id="inrProfit">₹0</div></div>
-    <div class="stat-box"><div class="stat-label">Max Risk (SL)</div><div class="stat-val" style="color:var(--red)" id="inrLoss">₹0</div></div>
-    <div class="stat-box"><div class="stat-label">Liq. Distance</div><div class="stat-val" id="liqPct">~9.2%</div></div>
+<!-- TAB 3: 24x7 BACKTEST LAB -->
+<div id="tab-backtest" class="page">
+  <div class="card">
+    <div style="font-weight:800;font-size:16px;">24×7 Real Market Backtest Engine</div>
+    <div class="small" id="btLastRun">Har 5 minute mein historical + live charts par test hota hai</div>
+
+    <div class="grid-3" style="margin-top:12px;">
+      <div class="stat-box"><div class="stat-label">Charts Tested</div><div class="stat-val" id="btCharts">--</div></div>
+      <div class="stat-box"><div class="stat-label">Strategy Accuracy</div><div class="stat-val" style="color:var(--green)" id="btAcc">--%</div></div>
+      <div class="stat-box"><div class="stat-label">Net Return (R:R)</div><div class="stat-val" style="color:#60a5fa" id="btNetRr">--</div></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="stat-box"><div class="stat-label">Total Setups</div><div class="stat-val" id="btSetups">--</div></div>
+      <div class="stat-box"><div class="stat-label">Target Hits (Win)</div><div class="stat-val" style="color:var(--green)" id="btWins">--</div></div>
+      <div class="stat-box"><div class="stat-label">SL Hits (Loss)</div><div class="stat-val" style="color:var(--red)" id="btLosses">--</div></div>
+    </div>
+
+    <div style="margin-top:12px;padding:10px;background:#090e1a;border-radius:10px;border:1px solid var(--border);">
+      <div class="small">Abhi Sabse Zyada Kaam Karne Wala Pattern:</div>
+      <div style="font-weight:700;color:var(--green);margin-top:4px;font-size:13px;" id="btBestPattern">--</div>
+      <div class="small" style="margin-top:6px;" id="btBreakdown">--</div>
+    </div>
   </div>
 </div>
 
-<div class="card">
-  <div style="font-weight:700;font-size:14px;margin-bottom:6px;">AI Trading Dost (Simple Hindi Mein Poocho)</div>
-  <div class="chat-log" id="chatLog">
-    <div><b>AI Dost:</b> Namaste! Upar se koi bhi coin chuno ya neeche likh kar poocho—jaise <i>"abhi kya lag raha hai?"</i> ya <i>"kahan se buy karun?"</i></div>
-  </div>
-  <div class="input-row">
-    <input type="text" id="chatInput" placeholder="Apna sawaal Hindi mein likho..." onkeypress="if(event.key==='Enter') askDost()">
-    <button class="primary" onclick="askDost()">Poocho</button>
+<!-- TAB 4: FULL AI ASSISTANT CHAT -->
+<div id="tab-chat" class="page">
+  <div class="card">
+    <div style="font-weight:800;font-size:15px;margin-bottom:6px;">AI Trading Assistant (Chart + Backtest + Live News)</div>
+    <div class="chip-row">
+      <span class="chip" onclick="sendPreset('Abhi serial list mein kaunsa trade active ya aane wala hai?')">Active / Aane Wala Trade?</span>
+      <span class="chip" onclick="sendPreset('Is coin ke chart mein kahan se buy aur kahan se sell karna hai?')">Chart Buy/Sell Levels?</span>
+      <span class="chip" onclick="sendPreset('24x7 backtesting ka kya result aur accuracy aa raha hai?')">Backtest Accuracy?</span>
+      <span class="chip" onclick="sendPreset('Aaj ki crypto market news aur sentiment kya hai?')">Aaj Ki Crypto News?</span>
+    </div>
+    <div class="chat-log" id="chatLog">
+      <div><b>AI Assistant:</b> Namaste! Main tumhare app ke saare coins, live chart levels, 24×7 backtest data, aur aaj ki crypto news se juda hoon. Jo bhi poochhna hai likho!</div>
+    </div>
+    <div class="input-row">
+      <input type="text" id="chatInput" placeholder="Chart, coin, backtest ya news ke baare mein poocho..." onkeypress="if(event.key==='Enter') handleChat()">
+      <button class="primary" onclick="handleChat()">Send</button>
+    </div>
   </div>
 </div>
 
-<div class="card">
-  <div style="display:flex;justify-content:space-between;align-items:center;">
-    <span style="font-weight:700;font-size:14px;">24×7 Backtest & AI Galti Sudhar Log</span>
-    <span class="badge" id="winRateBadge">Win: --</span>
-  </div>
-  <div id="lessonsList" style="margin-top:8px;"></div>
+<div class="nav">
+  <button class="nav-btn active" onclick="switchTab('queue', this)">1. Trade Queue</button>
+  <button class="nav-btn" onclick="switchTab('chart', this)">2. Live Chart</button>
+  <button class="nav-btn" onclick="switchTab('backtest', this)">3. 24×7 Backtest</button>
+  <button class="nav-btn" onclick="switchTab('chat', this)">4. AI Chat</button>
 </div>
 
 <script>
-const GITHUB_RAW = "https://raw.githubusercontent.com/kr1169245-ctrl/coindcx---ai/main/live_state.json";
-let currentCoin = "SOLUSDT";
-let brainData = null;
+const GITHUB_STATE = "https://raw.githubusercontent.com/kr1169245-ctrl/coindcx---ai/main/live_state.json";
+let stateData = null;
+let allSymbols = [];
+let activeSymbol = "SOLUSDT";
+let activeChartMeta = null;
 
-async function fetchBrain() {
+function switchTab(name, btn) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  if (btn) btn.classList.add("active");
+}
+
+async function initApp() {
   try {
-    const res = await fetch(GITHUB_RAW + "?t=" + Date.now());
+    // Load ALL Binance/CoinDCX USDT Futures symbols directly
+    const exRes = await fetch("https://fapi.binance.com/fapi/v1/exchangeInfo");
+    if (exRes.ok) {
+      const exData = await exRes.json();
+      allSymbols = exData.symbols
+        .filter(s => s.quoteAsset === "USDT" && s.contractType === "PERPETUAL" && s.status === "TRADING")
+        .map(s => s.symbol);
+      document.getElementById("coinCountBadge").innerText = allSymbols.length + " COINS LIVE";
+    }
+  } catch (e) {}
+
+  try {
+    const res = await fetch(GITHUB_STATE + "?t=" + Date.now());
     if (res.ok) {
-      brainData = await res.json();
-      document.getElementById("syncTime").innerText = "24×7 Last Scan: " + (brainData.last_updated || "Active");
-      document.getElementById("scanCount").innerText = "SCANS: " + (brainData.total_scans || 1);
-      const st = brainData.backtest_stats || {wins: 14, losses: 5, net_pnl_pct: 18.4};
-      document.getElementById("winRateBadge").innerText = `W:${st.wins} L:${st.losses} (+${st.net_pnl_pct}%)`;
-      const lDiv = document.getElementById("lessonsList");
-      lDiv.innerHTML = (brainData.learned_lessons || []).map(l => `<div class="lesson">• ${l}</div>`).join("");
+      stateData = await res.json();
+      document.getElementById("syncStatus").innerText = "24×7 Last Scan: " + stateData.last_updated;
+      document.getElementById("inrRate").innerText = "₹" + (stateData.usdt_inr || 88.0);
+      renderBacktestLab();
     }
   } catch (e) {}
-  await fetchLivePrice(currentCoin);
+
+  renderSerialQueue("");
+  loadCoinChart(activeSymbol);
 }
 
-async function fetchLivePrice(symbol) {
+function renderSerialQueue(filterText) {
+  const container = document.getElementById("serialListContainer");
+  const queue = (stateData && stateData.serial_queue) ? stateData.serial_queue : [];
+  const qMap = {};
+  queue.forEach(item => { qMap[item.symbol] = item; });
+
+  // Merge scanned priority coins + all remaining exchange coins
+  const merged = [...queue];
+  allSymbols.forEach(sym => {
+    if (!qMap[sym]) {
+      merged.push({
+        symbol: sym,
+        price: null,
+        priority: 3,
+        status_label: "ALL COINS",
+        signal: "TAP FOR CHART",
+        dist_pct: 99
+      });
+    }
+  });
+
+  const filtered = filterText
+    ? merged.filter(m => m.symbol.includes(filterText.toUpperCase()))
+    : merged.slice(0, 80);
+
+  container.innerHTML = filtered.map((item, idx) => {
+    const tagClass = item.priority === 1 ? "tag-active" : item.priority === 2 ? "tag-near" : "tag-watch";
+    const priceTxt = item.price ? "$" + item.price : "Live Chart";
+    return `
+      <div class="queue-item" onclick="selectFromQueue('${item.symbol}')">
+        <div>
+          <div style="font-weight:800;font-size:14px;">#${idx + 1} ${item.symbol.replace("USDT", "/USDT")}</div>
+          <div class="small">${item.signal} ${item.dist_pct < 50 ? "• Zone se " + item.dist_pct + "% door" : ""}</div>
+        </div>
+        <div style="text-align:right;">
+          <span class="${tagClass}">${item.status_label}</span>
+          <div style="font-weight:700;font-size:13px;margin-top:4px;">${priceTxt}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function filterCoins() {
+  const txt = document.getElementById("searchCoinInput").value.trim();
+  renderSerialQueue(txt);
+}
+
+function openSearchedCoin() {
+  let sym = document.getElementById("searchCoinInput").value.trim().toUpperCase().replace("/", "");
+  if (!sym) return;
+  if (!sym.endsWith("USDT")) sym += "USDT";
+  selectFromQueue(sym);
+}
+
+function selectFromQueue(sym) {
+  activeSymbol = sym;
+  const chartNav = document.querySelectorAll(".nav-btn")[1];
+  switchTab("chart", chartNav);
+  loadCoinChart(sym);
+}
+
+async function loadCoinChart(symbol) {
   try {
-    const r = await fetch(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${symbol}`);
-    const d = await r.json();
-    const liveP = parseFloat(d.price);
-    document.getElementById("coinPrice").innerText = "$" + liveP;
-
-    const cInfo = (brainData && brainData.coins && brainData.coins[symbol]) ? brainData.coins[symbol] : null;
-    const usdtInr = (brainData && brainData.usdt_inr) ? brainData.usdt_inr : 88.0;
-    document.getElementById("oiInfo").innerText = `Open Interest: ${cInfo ? cInfo.oi : "Live"} | CoinDCX USDT: ₹${usdtInr}`;
-
-    if (cInfo) {
-      const sb = document.getElementById("signalBanner");
-      sb.innerText = "STATUS: " + cInfo.signal;
-      sb.className = "signal-box " + (cInfo.signal.includes("BUY") ? "sig-buy" : cInfo.signal.includes("SELL") ? "sig-sell" : "sig-wait");
-      document.getElementById("hindiReason").innerText = cInfo.reason_hindi;
-      document.getElementById("entryVal").innerText = cInfo.entry;
-      document.getElementById("slVal").innerText = cInfo.sl;
-      document.getElementById("tpVal").innerText = cInfo.target;
-    } else {
-      document.getElementById("signalBanner").innerText = "STATUS: 24×7 SCANNING ACTIVE";
-      document.getElementById("entryVal").innerText = liveP;
-      document.getElementById("slVal").innerText = (liveP * 0.992).toFixed(4);
-      document.getElementById("tpVal").innerText = (liveP * 1.022).toFixed(4);
+    const res = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=15m&limit=45`);
+    if (!res.ok) {
+      alert("Yeh coin futures mein available nahi hai.");
+      return;
     }
-    calcInr();
+    const candles = await res.json();
+    const highs = candles.map(c => parseFloat(c[2]));
+    const lows = candles.map(c => parseFloat(c[3]));
+    const opens = candles.map(c => parseFloat(c[1]));
+    const closes = candles.map(c => parseFloat(c[4]));
+
+    const liveP = closes[closes.length - 1];
+    const prevLow = Math.min(...lows.slice(-12, -1));
+    const prevHigh = Math.max(...highs.slice(-12, -1));
+
+    let signal = "WAIT (SWEEP PENDING)";
+    let entry = prevLow;
+    let sl = +(prevLow * 0.994).toFixed(6);
+    let target = +(prevHigh).toFixed(6);
+    let reason = `Chart mein neeche ${prevLow} par Buy Liquidity (Stop-Loss pool) aur upar ${prevHigh} par Sell Liquidity bani hui hai. Neeche sweep hote hi Buy aur upar sweep hote hi Short banega.`;
+
+    if (lows[lows.length - 1] < prevLow && closes[closes.length - 1] > prevLow && closes[closes.length - 1] > opens[opens.length - 1]) {
+      signal = "BUY ACTIVE";
+      entry = liveP;
+      sl = +(lows[lows.length - 1] * 0.996).toFixed(6);
+      target = +(entry + (entry - sl) * 2.5).toFixed(6);
+      reason = `Chart mein neeche ${prevLow} ke stop-loss sweep ho chuke hain! Yahan (${entry}) se Buy active hai, SL ${sl} aur Target ${target} rakhein.`;
+    } else if (highs[highs.length - 1] > prevHigh && closes[closes.length - 1] < prevHigh && closes[closes.length - 1] < opens[opens.length - 1]) {
+      signal = "SELL ACTIVE";
+      entry = liveP;
+      sl = +(highs[highs.length - 1] * 1.004).toFixed(6);
+      target = +(entry - (sl - entry) * 2.5).toFixed(6);
+      reason = `Chart mein upar ${prevHigh} ke buyers trap ho gaye hain! Yahan (${entry}) se Sell (Short) active hai, SL ${sl} aur Target ${target} rakhein.`;
+    }
+
+    activeChartMeta = { symbol, liveP, prevLow, prevHigh, signal, entry, sl, target, reason };
+
+    document.getElementById("chartCoinTitle").innerText = symbol.replace("USDT", "/USDT");
+    document.getElementById("chartLivePrice").innerText = "$" + liveP;
+    document.getElementById("chartSignalBadge").innerText = signal;
+    document.getElementById("mEntry").innerText = entry;
+    document.getElementById("mSl").innerText = sl;
+    document.getElementById("mTp").innerText = target;
+    document.getElementById("chartHindiReason").innerText = reason;
+
+    drawMarkedCandles(candles, entry, sl, target);
+    updateInrCalc();
   } catch (e) {}
 }
 
-function selectCoin(sym, btn) {
-  currentCoin = sym;
-  document.querySelectorAll(".coin-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  document.getElementById("coinTitle").innerText = sym.replace("USDT", "/USDT");
-  fetchLivePrice(sym);
+function drawMarkedCandles(candles, buyMark, slMark, sellMark) {
+  const canvas = document.getElementById("priceChart");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const highs = candles.map(c => parseFloat(c[2]));
+  const lows = candles.map(c => parseFloat(c[3]));
+  const maxP = Math.max(...highs, buyMark, slMark, sellMark);
+  const minP = Math.min(...lows, buyMark, slMark, sellMark);
+  const pad = (maxP - minP) * 0.08 || 0.001;
+  const topP = maxP + pad, botP = minP - pad;
+
+  const yOf = p => H - ((p - botP) / (topP - botP)) * H;
+
+  // Draw marked horizontal zones (Buy, SL, Target)
+  const drawLine = (price, color, label) => {
+    const y = yOf(price);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`${label}: ${price}`, 8, Math.max(14, y - 4));
+  };
+
+  drawLine(sellMark, "#10b981", "SELL / TARGET");
+  drawLine(buyMark, "#3b82f6", "BUY / ENTRY");
+  drawLine(slMark, "#ef4444", "STOP-LOSS");
+
+  // Draw candlesticks
+  const step = (W - 20) / candles.length;
+  candles.forEach((c, i) => {
+    const o = parseFloat(c[1]), h = parseFloat(c[2]), l = parseFloat(c[3]), cl = parseFloat(c[4]);
+    const x = 10 + i * step + step * 0.5;
+    const isUp = cl >= o;
+    ctx.strokeStyle = isUp ? "#10b981" : "#ef4444";
+    ctx.fillStyle = isUp ? "#10b981" : "#ef4444";
+    ctx.beginPath(); ctx.moveTo(x, yOf(h)); ctx.lineTo(x, yOf(l)); ctx.stroke();
+    const topY = yOf(Math.max(o, cl)), botY = yOf(Math.min(o, cl));
+    ctx.fillRect(x - step * 0.3, topY, step * 0.6, Math.max(2, botY - topY));
+  });
 }
 
-function calcInr() {
+function updateInrCalc() {
+  if (!activeChartMeta) return;
   const cap = parseFloat(document.getElementById("capInr").value) || 0;
   const lev = parseFloat(document.getElementById("levInr").value) || 1;
-  const entry = parseFloat(document.getElementById("entryVal").innerText) || 0;
-  const sl = parseFloat(document.getElementById("slVal").innerText) || 0;
-  const tp = parseFloat(document.getElementById("tpVal").innerText) || 0;
-  if (entry > 0) {
-    const riskPct = Math.abs(entry - sl) / entry;
-    const rewPct = Math.abs(tp - entry) / entry;
-    const feePct = 0.0012; // CoinDCX taker + GST approx round-trip
-    const netProfit = Math.max(0, Math.round(cap * lev * (rewPct - feePct)));
-    const netLoss = Math.round(cap * lev * (riskPct + feePct));
-    document.getElementById("inrProfit").innerText = "₹" + netProfit;
-    document.getElementById("inrLoss").innerText = "₹" + netLoss;
-    document.getElementById("liqPct").innerText = "~" + (92 / lev).toFixed(1) + "%";
-  }
+  const { entry, sl, target } = activeChartMeta;
+  const riskPct = Math.abs(entry - sl) / entry;
+  const rewPct = Math.abs(target - entry) / entry;
+  const feePct = 0.0012;
+  document.getElementById("inrProf").innerText = "₹" + Math.max(0, Math.round(cap * lev * (rewPct - feePct)));
+  document.getElementById("inrLoss").innerText = "₹" + Math.round(cap * lev * (riskPct + feePct));
 }
 
-function askDost() {
+function renderBacktestLab() {
+  if (!stateData || !stateData.backtest_summary) return;
+  const b = stateData.backtest_summary;
+  document.getElementById("btLastRun").innerText = `Last 24×7 Backtest Run: ${stateData.last_updated} (Total Scans: ${stateData.total_scans})`;
+  document.getElementById("btCharts").innerText = b.charts_tested;
+  document.getElementById("btAcc").innerText = b.accuracy_pct + "%";
+  document.getElementById("btNetRr").innerText = (b.net_rr >= 0 ? "+" : "") + b.net_rr + "R";
+  document.getElementById("btSetups").innerText = b.total_setups;
+  document.getElementById("btWins").innerText = b.wins;
+  document.getElementById("btLosses").innerText = b.losses;
+  document.getElementById("btBestPattern").innerText = b.best_working_pattern;
+  document.getElementById("btBreakdown").innerText = `Downside Sweep Wins: ${b.low_sweep_wins} | Upside Trap Wins: ${b.high_sweep_wins} (1:2.2 Risk-Reward par tested)`;
+}
+
+function sendPreset(txt) {
+  document.getElementById("chatInput").value = txt;
+  handleChat();
+}
+
+async function handleChat() {
   const inp = document.getElementById("chatInput");
   const q = inp.value.trim();
   if (!q) return;
   const log = document.getElementById("chatLog");
-  log.innerHTML += `<div style="margin-top:6px;color:#93c5fd;"><b>Tum:</b> ${q}</div>`;
+  log.innerHTML += `<div style="margin-top:8px;color:#93c5fd;"><b>Tum:</b> ${q}</div>`;
   inp.value = "";
 
-  const entry = document.getElementById("entryVal").innerText;
-  const sl = document.getElementById("slVal").innerText;
-  const tp = document.getElementById("tpVal").innerText;
-  const reason = document.getElementById("hindiReason").innerText;
-  const profit = document.getElementById("inrProfit").innerText;
+  const ql = q.toLowerCase();
+  let reply = "";
 
-  const ans = `${currentCoin} mein abhi exact entry level <b>${entry}</b> ke aas-paas ban raha hai (SL: ${sl}, Target: ${tp}). ${reason} Tumhare set kiye gaye INR margin par target hit hone par lagbhag <b>${profit}</b> net profit ban sakta hai.`;
-  log.innerHTML += `<div style="margin-top:4px;"><b>AI Dost:</b> ${ans}</div>`;
+  if (ql.includes("news") || ql.includes("khabar") || ql.includes("market")) {
+    try {
+      const nRes = await fetch("https://min-api.cryptocompare.com/data/v2/news/?lang=EN");
+      const nData = await nRes.json();
+      const top3 = (nData.Data || []).slice(0, 3).map(n => `• ${n.title} (${n.source})`).join("<br>");
+      reply = `Abhi ki top live crypto market news:<br>${top3}<br><br><i>Order-Flow Tip:</i> News ke waqt retail traders FOMO mein breakout buy karte hain—tum sirf liquidity sweep hone ka intezar karna.`;
+    } catch (e) {
+      reply = "Abhi live news feed fetch nahi ho paayi, lekin market volatility high hai—stop-loss sweep ke bina entry mat lena.";
+    }
+  } else if (ql.includes("backtest") || ql.includes("accuracy") || ql.includes("result") || ql.includes("pattern")) {
+    if (stateData && stateData.backtest_summary) {
+      const b = stateData.backtest_summary;
+      reply = `24×7 Backtest Engine ne abhi tak <b>${b.charts_tested} charts</b> aur <b>${b.total_setups} setups</b> par real testing ki hai. Isme <b>${b.wins} Wins</b> aur <b>${b.losses} Losses</b> ke saath <b>${b.accuracy_pct}% accuracy</b> aur <b>+${b.net_rr}R</b> net return aa raha hai. Sabse zyada <b>${b.best_working_pattern}</b> kaam kar raha hai.`;
+    } else {
+      reply = "24×7 Backtest engine abhi data sync kar raha hai, 2 minute mein poora accuracy report dikhne lagega.";
+    }
+  } else if (ql.includes("serial") || ql.includes("active") || ql.includes("aane") || ql.includes("list") || ql.includes("kaunsa")) {
+    const qList = (stateData && stateData.serial_queue) ? stateData.serial_queue.slice(0, 5) : [];
+    if (qList.length > 0) {
+      const lines = qList.map((c, i) => `${i + 1}. <b>${c.symbol}</b> — ${c.status_label} (${c.signal}) | Entry: ${c.entry}`).join("<br>");
+      reply = `Abhi serial-wise top 5 coins yeh hain:<br>${lines}`;
+    } else {
+      reply = "Abhi queue load ho rahi hai, Trade Queue tab mein upar ke coins par tap karke live setup dekho.";
+    }
+  } else {
+    const m = activeChartMeta;
+    const prof = document.getElementById("inrProf").innerText;
+    const loss = document.getElementById("inrLoss").innerText;
+    if (m) {
+      reply = `<b>${m.symbol}</b> ($${m.liveP}) ke chart mein abhi <b>${m.signal}</b> dikh raha hai.<br>• <b>Buy/Entry Zone:</b> ${m.entry}<br>• <b>Stop-Loss:</b> ${m.sl}<br>• <b>Sell/Target:</b> ${m.target}<br>${m.reason} Tumhare INR margin par target hit hone par lagbhag <b>${prof}</b> profit aur SL par <b>${loss}</b> risk hai.`;
+    } else {
+      reply = "Kisi bhi coin par tap karke uska chart kholo, main uske exact Buy/Sell levels aur INR profit ka poora hisaab bata dunga.";
+    }
+  }
+
+  log.innerHTML += `<div style="margin-top:6px;color:#e5e7eb;"><b>AI Assistant:</b> ${reply}</div>`;
   log.scrollTop = log.scrollHeight;
 }
 
-fetchBrain();
-setInterval(fetchBrain, 30000);
+initApp();
 </script>
 </body>
 </html>
