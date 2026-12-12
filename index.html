@@ -35,7 +35,7 @@
   .nav { position:fixed; bottom:0; left:0; right:0; background:#090f1d; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(4,1fr); z-index:40; }
   .nb { background:none; border:none; color:var(--muted); padding:11px 4px; font-size:11px; font-weight:700; cursor:pointer; }
   .nb.active { color:#60a5fa; border-top:2px solid var(--blue); }
-  .chat-box { height:290px; overflow-y:auto; background:#060a12; padding:10px; border-radius:8px; font-size:13px; line-height:1.55; margin:8px 0; border:1px solid var(--border); white-space:pre-wrap; }
+  .chat-box { height:300px; overflow-y:auto; background:#060a12; padding:10px; border-radius:8px; font-size:13px; line-height:1.55; margin:8px 0; border:1px solid var(--border); white-space:pre-wrap; }
   .chip-row { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; }
   .chip { background:#1e293b; color:#e2e8f0; border:1px solid #334155; padding:5px 8px; border-radius:99px; font-size:11px; cursor:pointer; }
   .sm { font-size:11px; color:var(--muted); }
@@ -55,7 +55,7 @@
 <div id="p-queue" class="page active">
   <div class="card">
     <div class="row">
-      <input id="searchBox" placeholder="Koi bhi coin khojo (SOL, FIL, ZEC, SUI, PEPE...)" oninput="renderQueue()">
+      <input id="searchBox" placeholder="Koi bhi coin khojo (SUI, SOL, FIL, ZEC, PEPE...)" oninput="renderQueue()">
       <button class="btn" onclick="openDirect()">Chart</button>
     </div>
     <div class="sm" style="margin-top:6px;">Serial-wise: Pehle Active Trade → Aane Wala Setup → Baaki Saare Coins</div>
@@ -136,7 +136,7 @@
 <div id="p-chat" class="page">
   <div class="card">
     <div class="row" style="margin-bottom:8px;">
-      <input type="password" id="apiKeyInput" placeholder="Apni Gemini API Key paste karo (AQ.Ab8...)">
+      <input type="password" id="apiKeyInput" placeholder="Apni Gemini API Key paste karo">
       <button class="btn" onclick="saveApiKey()">Save Key</button>
     </div>
     <div class="chip-row">
@@ -145,9 +145,9 @@
       <span class="chip" onclick="presetQ('24x7 backtesting mein kya accuracy aur pattern kaam kar raha hai?')">Backtest Report</span>
       <span class="chip" onclick="presetQ('Aaj ki crypto news aur institutional sentiment kya hai?')">Live Crypto News</span>
     </div>
-    <div class="chat-box" id="chatLog"><b>Gemini AI:</b> Namaste! Upar apni API key save karo, phir kisi bhi coin ke 1m se 1M chart itihaas, trap, backtest, ya live news ke baare mein seedha poocho!</div>
+    <div class="chat-box" id="chatLog"><b>Gemini AI:</b> Namaste! Kisi bhi coin ka naam likh kar poocho (jaise <i>"SUI btao"</i> ya <i>"FIL mein kya trap chal raha hai?"</i>)—main seedha us coin ka 1m se 1M chart itihaas aur live data padh kar jawab dunga!</div>
     <div class="row">
-      <input id="chatInput" placeholder="Kuch bhi poocho..." onkeypress="if(event.key==='Enter') askGemini()">
+      <input id="chatInput" placeholder="Kisi bhi coin ya trade ke baare mein poocho..." onkeypress="if(event.key==='Enter') askGemini()">
       <button class="btn" onclick="askGemini()">Send</button>
     </div>
   </div>
@@ -163,6 +163,7 @@
 <script>
 const GITHUB_STATE = "https://raw.githubusercontent.com/kr1169245-ctrl/coindcx---ai/main/live_state.json";
 let stateData = null, allSymbols = [], activeSym = "SOLUSDT", activeTf = "15m", chartObj = null, candleSeries = null, chartMeta = {};
+let chatHistory = [];
 
 window.onload = async () => {
   const savedKey = localStorage.getItem("gemini_api_key");
@@ -174,7 +175,7 @@ function saveApiKey() {
   const k = document.getElementById("apiKeyInput").value.trim();
   if (!k) return alert("Pehle key paste karo!");
   localStorage.setItem("gemini_api_key", k);
-  alert("Gemini API Key save ho gayi! Ab tumhara app asli Gemini AI se jud gaya hai.");
+  alert("Gemini API Key save ho gayi!");
 }
 
 function goTab(id, btn) {
@@ -246,7 +247,7 @@ function changeTf(tf, btn) {
 async function loadTvChart(symbol, tf) {
   try {
     const raw = await (await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${tf}&limit=100`)).json();
-    if (!Array.isArray(raw)) return alert("Coin nahi mila!");
+    if (!Array.isArray(raw)) return;
 
     const formatted = raw.map(c => ({
       time: Math.floor(c[0] / 1000),
@@ -314,6 +315,21 @@ function renderBacktest() {
   document.getElementById("btBreak").innerText = `Downside Sweep Wins: ${b.low_sweep_wins} | Upside Trap Wins: ${b.high_sweep_wins}`;
 }
 
+function detectCoinInText(text) {
+  const words = text.toUpperCase().replace(/[^A-Z0-9]/g, " ").split(/\s+/);
+  const stopWords = new Set(["BTAO","BATAO","KYA","HAI","MEIN","SELL","BUY","KARU","KRA","PE","SE","KO","KA","KI","AI","CHART","NEWS","COIN","TRADE","ACTIVE","WALA","AANE","HISTORY","DEEP","TRAP","ALL","BTC","ETH","SOL"]);
+  for (const w of words) {
+    if (w.length >= 2 && w.length <= 10 && !stopWords.has(w)) {
+      const candidate = w.endsWith("USDT") ? w : w + "USDT";
+      if (allSymbols.includes(candidate)) return candidate;
+    }
+  }
+  for (const major of ["BTC", "ETH", "SOL", "SUI", "FIL", "ZEC", "XRP", "DOGE", "PEPE", "WIF", "AVAX", "LINK", "NEAR", "ADA", "APT", "INJ"]) {
+    if (words.includes(major)) return major + "USDT";
+  }
+  return null;
+}
+
 async function fetchMultiTimeframeHistory(symbol) {
   const tfs = ["1M", "1w", "1d", "4h", "1h", "15m", "1m"];
   const summary = {};
@@ -348,6 +364,33 @@ function presetQ(txt) {
   askGemini();
 }
 
+async function callGeminiWithFallback(key, systemInstruction, userPrompt) {
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+  let lastErr = "Server busy";
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-goog-api-key": key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [...chatHistory.slice(-4), { role: "user", parts: [{ text: userPrompt }] }]
+          })
+        });
+        const data = await res.json();
+        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (txt) return txt;
+        lastErr = data?.error?.message || "Model busy";
+      } catch (e) {
+        lastErr = e.message;
+      }
+      await new Promise(r => setTimeout(r, 900));
+    }
+  }
+  throw new Error(lastErr);
+}
+
 async function askGemini() {
   const key = localStorage.getItem("gemini_api_key");
   if (!key) return alert("Pehle upar apni Gemini API Key paste karke Save Key dabao!");
@@ -355,6 +398,13 @@ async function askGemini() {
   const inp = document.getElementById("chatInput");
   const q = inp.value.trim();
   if (!q) return;
+
+  const detected = detectCoinInText(q);
+  if (detected && detected !== activeSym) {
+    activeSym = detected;
+    await loadTvChart(activeSym, activeTf);
+  }
+
   const log = document.getElementById("chatLog");
   log.innerHTML += `<div style="margin-top:10px;color:#93c5fd;"><b>Tum:</b> ${q}</div>`;
   inp.value = "";
@@ -381,22 +431,16 @@ async function askGemini() {
       live_crypto_news: newsHeadlines
     };
 
-    const systemInstruction = "Tum ek elite Institutional Crypto Order-Flow Analyst ho jo retail indicators (RSI, MACD, trendlines) bilkul use nahi karte. Tumhara kaam 1m se 1M tak ke multi-year candle data, Open Interest, liquidity pools, stop-loss hunts, aur crowd psychology ko jod kar Hinglish mein seedha, gehra, aur actionable analysis dena hai. Hamesha batao ki bade investors kahan accumulate/distribute kar rahe hain, retail crowd kahan trap ho rahi hai, exact Entry/SL/Target kya hai, aur CoinDCX INR margin par risk/reward kya ban raha hai.";
+    const systemInstruction = "Tum ek elite Institutional Crypto Order-Flow Analyst ho jo retail indicators (RSI, MACD, trendlines) bilkul use nahi karte. Tumhara kaam 1m se 1M tak ke multi-year candle data, Open Interest, liquidity pools, stop-loss hunts, aur crowd psychology ko jod kar Hinglish mein seedha, gehra, aur actionable analysis dena hai. Agar user apni koi active trade position (jaise '5866 pe sell kra hai') bataye toh us coin ke current price aur liquidity structure ke hisaab se turant bataye ki position safe hai ya trap mein hai, aur exact SL/Target kya rakhna chahiye.";
 
-    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ parts: [{ text: `Live Market & Multi-Timeframe Data:\n${JSON.stringify(contextPayload)}\n\nUser Question: ${q}` }] }]
-      })
-    });
+    const userPrompt = `Live Market & Multi-Timeframe Data:\n${JSON.stringify(contextPayload)}\n\nUser Message: ${q}`;
+    const ans = await callGeminiWithFallback(key, systemInstruction, userPrompt);
 
-    const data = await res.json();
-    const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data.error || "Response error");
+    chatHistory.push({ role: "user", parts: [{ text: q }] });
+    chatHistory.push({ role: "model", parts: [{ text: ans }] });
     document.getElementById(loadId).innerHTML = `<b>Gemini AI:</b> ${ans}`;
   } catch (err) {
-    document.getElementById(loadId).innerHTML = `<b>Error:</b> ${err.message}`;
+    document.getElementById(loadId).innerHTML = `<b>Note:</b> Server par abhi heavy load hai (${err.message}). 5 second baad dubara Send dabao.`;
   }
   log.scrollTop = log.scrollHeight;
 }
