@@ -1,449 +1,214 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#060a12">
-<meta name="mobile-web-app-capable" content="yes">
-<title>CoinDCX Gemini Order-Flow AI</title>
-<script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
-<style>
-  :root { --bg:#060a12; --card:#0f172a; --border:#1e293b; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --red:#ef4444; --blue:#3b82f6; --amber:#f59e0b; }
-  * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--text); padding-bottom:74px; }
-  .topbar { display:flex; justify-content:space-between; align-items:center; padding:12px; background:#090f1d; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; }
-  .badge { background:rgba(16,185,129,0.15); color:var(--green); padding:4px 8px; border-radius:99px; font-size:11px; font-weight:700; }
-  .page { display:none; padding:12px; }
-  .page.active { display:block; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; }
-  .row { display:flex; gap:8px; }
-  input { flex:1; background:#060a12; border:1px solid var(--border); color:var(--text); padding:10px; border-radius:8px; font-size:13px; }
-  button.btn { background:var(--blue); color:#fff; border:none; padding:10px 14px; border-radius:8px; font-weight:700; cursor:pointer; }
-  button.ai-btn { background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; border:none; padding:11px; border-radius:10px; font-weight:800; width:100%; margin-top:8px; cursor:pointer; font-size:13px; }
-  .tf-row { display:flex; gap:5px; margin:8px 0; overflow-x:auto; }
-  .tf-btn { background:#090f1d; border:1px solid var(--border); color:var(--muted); padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; }
-  .tf-btn.active { border-color:var(--blue); color:#fff; background:rgba(59,130,246,0.25); }
-  #tvChart { width:100%; height:265px; border-radius:8px; overflow:hidden; border:1px solid var(--border); }
-  .q-item { display:flex; justify-content:space-between; align-items:center; padding:10px; background:#0a101f; border:1px solid var(--border); border-radius:10px; margin-bottom:7px; cursor:pointer; }
-  .t-act { background:rgba(16,185,129,0.2); color:var(--green); padding:3px 7px; border-radius:5px; font-size:10px; font-weight:800; }
-  .t-near { background:rgba(245,158,11,0.2); color:var(--amber); padding:3px 7px; border-radius:5px; font-size:10px; font-weight:800; }
-  .t-wat { background:rgba(148,163,184,0.15); color:var(--muted); padding:3px 7px; border-radius:5px; font-size:10px; }
-  .g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px; text-align:center; }
-  .sb { background:#060a12; padding:7px; border-radius:8px; border:1px solid var(--border); }
-  .sl { font-size:10px; color:var(--muted); }
-  .sv { font-size:13px; font-weight:800; margin-top:2px; }
-  .nav { position:fixed; bottom:0; left:0; right:0; background:#090f1d; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(4,1fr); z-index:40; }
-  .nb { background:none; border:none; color:var(--muted); padding:11px 4px; font-size:11px; font-weight:700; cursor:pointer; }
-  .nb.active { color:#60a5fa; border-top:2px solid var(--blue); }
-  .chat-box { height:300px; overflow-y:auto; background:#060a12; padding:10px; border-radius:8px; font-size:13px; line-height:1.55; margin:8px 0; border:1px solid var(--border); white-space:pre-wrap; }
-  .chip-row { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; }
-  .chip { background:#1e293b; color:#e2e8f0; border:1px solid #334155; padding:5px 8px; border-radius:99px; font-size:11px; cursor:pointer; }
-  .sm { font-size:11px; color:var(--muted); }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="manifest" href="manifest.json" />
+  <title>OrderFlow Radar</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #1f2a44;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 40px; -webkit-tap-highlight-color: transparent; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .title { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .status { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .refresh-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; }
+    .tab { flex: 1; text-align: center; padding: 10px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 10px; font-weight: 700; }
+    .hero { display: flex; justify-content: space-between; align-items: center; }
+    .price { font-size: 26px; font-weight: 800; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .badge.LONG { background: rgba(16,185,129,0.18); color: var(--green); border: 1px solid var(--green); }
+    .badge.SHORT { background: rgba(239,68,68,0.18); color: var(--red); border: 1px solid var(--red); }
+    .badge.WAIT { background: rgba(245,158,11,0.16); color: var(--yellow); border: 1px solid var(--yellow); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .stat { background: #0d1321; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 15px; font-weight: 700; margin-top: 3px; }
+    .note { font-size: 13.5px; line-height: 1.5; color: #e2e8f0; background: #0d1321; border-left: 3px solid var(--accent); padding: 10px; border-radius: 6px; margin-bottom: 8px; }
+    .note:last-child { margin-bottom: 0; }
+    .row { display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+    .row:last-child { border-bottom: none; }
+    .green { color: var(--green); font-weight: 700; }
+    .red { color: var(--red); font-weight: 700; }
+    .news-item { display: block; text-decoration: none; color: var(--text); padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .news-item:last-child { border-bottom: none; }
+    .news-title { font-size: 13px; line-height: 1.4; font-weight: 600; }
+    .news-src { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .calc-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .calc-inputs input { width: 100%; background: #0d1321; border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-top: 4px; }
+    .error-box { background: rgba(239,68,68,0.12); border: 1px solid var(--red); color: #fecaca; padding: 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+  </style>
 </head>
 <body>
 
-<div class="topbar">
-  <div>
-    <div style="font-weight:800;font-size:15px;">CoinDCX Gemini AI</div>
-    <div class="sm" id="syncTxt">24×7 Brain Syncing...</div>
-  </div>
-  <span class="badge" id="cntBadge">ALL COINS</span>
-</div>
-
-<!-- 1. SERIAL QUEUE & ALL COINS -->
-<div id="p-queue" class="page active">
-  <div class="card">
-    <div class="row">
-      <input id="searchBox" placeholder="Koi bhi coin khojo (SUI, SOL, FIL, ZEC, PEPE...)" oninput="renderQueue()">
-      <button class="btn" onclick="openDirect()">Chart</button>
+  <div class="header">
+    <div>
+      <div class="title">OrderFlow Radar</div>
+      <div class="status" id="updatedAt">Loading live_report.json...</div>
     </div>
-    <div class="sm" style="margin-top:6px;">Serial-wise: Pehle Active Trade → Aane Wala Setup → Baaki Saare Coins</div>
-  </div>
-  <div id="qList"></div>
-</div>
-
-<!-- 2. LIVE CHART + BUY/SELL ZONES + DEEP GEMINI -->
-<div id="p-chart" class="page">
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <div>
-        <span style="font-size:17px;font-weight:800;" id="cTitle">SOL/USDT</span>
-        <span class="badge" id="cSig" style="margin-left:5px;">LOADING</span>
-      </div>
-      <span style="font-size:17px;font-weight:800;color:#60a5fa;" id="cPrice">--</span>
-    </div>
-
-    <div class="tf-row">
-      <button class="tf-btn" onclick="changeTf('1m',this)">1m</button>
-      <button class="tf-btn active" onclick="changeTf('15m',this)">15m</button>
-      <button class="tf-btn" onclick="changeTf('1h',this)">1H</button>
-      <button class="tf-btn" onclick="changeTf('4h',this)">4H</button>
-      <button class="tf-btn" onclick="changeTf('1d',this)">1D</button>
-      <button class="tf-btn" onclick="changeTf('1w',this)">1W</button>
-      <button class="tf-btn" onclick="changeTf('1M',this)">1M</button>
-    </div>
-
-    <div id="tvChart"></div>
-
-    <div class="g3">
-      <div class="sb"><div class="sl">BUY / ENTRY</div><div class="sv" style="color:#60a5fa" id="mEntry">--</div></div>
-      <div class="sb"><div class="sl">STOP-LOSS</div><div class="sv" style="color:var(--red)" id="mSl">--</div></div>
-      <div class="sb"><div class="sl">SELL / TARGET</div><div class="sv" style="color:var(--green)" id="mTp">--</div></div>
-    </div>
-
-    <button class="ai-btn" onclick="runDeepMultiTimeframeAI()">✨ Gemini Deep Research (1m se 1M Saalon ka Itihaas + Crowd Trap)</button>
+    <button class="refresh-btn" onclick="loadReport()">Refresh</button>
   </div>
 
-  <div class="card">
-    <div style="font-weight:700;font-size:13px;">CoinDCX INR (₹) Position Calculator</div>
-    <div class="row" style="margin-top:6px;">
-      <input type="number" id="capInr" value="2000" placeholder="Margin ₹" oninput="calcInr()">
-      <input type="number" id="levInr" value="10" placeholder="Leverage" oninput="calcInr()">
-    </div>
-    <div class="g3">
-      <div class="sb"><div class="sl">Net Profit</div><div class="sv" style="color:var(--green)" id="inrProf">₹0</div></div>
-      <div class="sb"><div class="sl">Max Risk (SL)</div><div class="sv" style="color:var(--red)" id="inrLoss">₹0</div></div>
-      <div class="sb"><div class="sl">USDT/INR</div><div class="sv" id="inrRate">₹88.0</div></div>
-    </div>
-  </div>
-</div>
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
 
-<!-- 3. 24x7 BACKTEST LAB -->
-<div id="p-bt" class="page">
-  <div class="card">
-    <div style="font-weight:800;font-size:16px;">24×7 Real Market Backtest Engine</div>
-    <div class="sm" id="btSub">Har 5 min mein real charts par walk-forward testing</div>
-    <div class="g3" style="margin-top:10px;">
-      <div class="sb"><div class="sl">Charts Tested</div><div class="sv" id="btCharts">--</div></div>
-      <div class="sb"><div class="sl">Strategy Accuracy</div><div class="sv" style="color:var(--green)" id="btAcc">--%</div></div>
-      <div class="sb"><div class="sl">Net Return</div><div class="sv" style="color:#60a5fa" id="btRr">--</div></div>
-    </div>
-    <div class="g3">
-      <div class="sb"><div class="sl">Total Setups</div><div class="sv" id="btTot">--</div></div>
-      <div class="sb"><div class="sl">Wins (Target)</div><div class="sv" style="color:var(--green)" id="btW">--</div></div>
-      <div class="sb"><div class="sl">Losses (SL)</div><div class="sv" style="color:var(--red)" id="btL">--</div></div>
-    </div>
-    <div style="margin-top:10px;padding:10px;background:#060a12;border-radius:8px;border:1px solid var(--border);">
-      <div class="sm">Sabse Zyada Kaam Karne Wala Pattern:</div>
-      <div style="font-weight:700;color:var(--green);margin-top:3px;font-size:13px;" id="btPat">--</div>
-      <div class="sm" style="margin-top:5px;" id="btBreak">--</div>
-    </div>
-  </div>
-</div>
+  <script>
+    let reportData = null;
+    let activeIdx = 0;
 
-<!-- 4. ASLI GEMINI AI CHAT -->
-<div id="p-chat" class="page">
-  <div class="card">
-    <div class="row" style="margin-bottom:8px;">
-      <input type="password" id="apiKeyInput" placeholder="Apni Gemini API Key paste karo">
-      <button class="btn" onclick="saveApiKey()">Save Key</button>
-    </div>
-    <div class="chip-row">
-      <span class="chip" onclick="presetQ('Is coin ka 1m se 1M tak ka poora itihaas aur crowd trap samjhao')">1m-1M Deep History</span>
-      <span class="chip" onclick="presetQ('Abhi serial list mein kaunsa trade active ya aane wala hai?')">Active / Aane Wala Trade</span>
-      <span class="chip" onclick="presetQ('24x7 backtesting mein kya accuracy aur pattern kaam kar raha hai?')">Backtest Report</span>
-      <span class="chip" onclick="presetQ('Aaj ki crypto news aur institutional sentiment kya hai?')">Live Crypto News</span>
-    </div>
-    <div class="chat-box" id="chatLog"><b>Gemini AI:</b> Namaste! Kisi bhi coin ka naam likh kar poocho (jaise <i>"SUI btao"</i> ya <i>"FIL mein kya trap chal raha hai?"</i>)—main seedha us coin ka 1m se 1M chart itihaas aur live data padh kar jawab dunga!</div>
-    <div class="row">
-      <input id="chatInput" placeholder="Kisi bhi coin ya trade ke baare mein poocho..." onkeypress="if(event.key==='Enter') askGemini()">
-      <button class="btn" onclick="askGemini()">Send</button>
-    </div>
-  </div>
-</div>
-
-<div class="nav">
-  <button class="nb active" onclick="goTab('queue',this)">1. Trade Queue</button>
-  <button class="nb" onclick="goTab('chart',this)">2. Live Chart</button>
-  <button class="nb" onclick="goTab('bt',this)">3. 24×7 Backtest</button>
-  <button class="nb" onclick="goTab('chat',this)">4. Gemini AI</button>
-</div>
-
-<script>
-const GITHUB_STATE = "https://raw.githubusercontent.com/kr1169245-ctrl/coindcx---ai/main/live_state.json";
-let stateData = null, allSymbols = [], activeSym = "SOLUSDT", activeTf = "15m", chartObj = null, candleSeries = null, chartMeta = {};
-let chatHistory = [];
-
-window.onload = async () => {
-  const savedKey = localStorage.getItem("gemini_api_key");
-  if (savedKey) document.getElementById("apiKeyInput").value = savedKey;
-  await initData();
-};
-
-function saveApiKey() {
-  const k = document.getElementById("apiKeyInput").value.trim();
-  if (!k) return alert("Pehle key paste karo!");
-  localStorage.setItem("gemini_api_key", k);
-  alert("Gemini API Key save ho gayi!");
-}
-
-function goTab(id, btn) {
-  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-  document.querySelectorAll(".nb").forEach(b => b.classList.remove("active"));
-  document.getElementById("p-" + id).classList.add("active");
-  if (btn) btn.classList.add("active");
-}
-
-async function initData() {
-  try {
-    const ex = await (await fetch("https://fapi.binance.com/fapi/v1/exchangeInfo")).json();
-    allSymbols = ex.symbols.filter(s => s.quoteAsset === "USDT" && s.contractType === "PERPETUAL" && s.status === "TRADING").map(s => s.symbol);
-    document.getElementById("cntBadge").innerText = allSymbols.length + " COINS";
-  } catch (e) {}
-
-  try {
-    const res = await fetch(GITHUB_STATE + "?t=" + Date.now());
-    if (res.ok) {
-      stateData = await res.json();
-      document.getElementById("syncTxt").innerText = "24×7 Scan: " + stateData.last_updated;
-      document.getElementById("inrRate").innerText = "₹" + (stateData.usdt_inr || 88.0);
-      renderBacktest();
-    }
-  } catch (e) {}
-
-  renderQueue();
-  loadTvChart(activeSym, activeTf);
-}
-
-function renderQueue() {
-  const q = document.getElementById("searchBox").value.trim().toUpperCase();
-  const list = (stateData && stateData.serial_queue) ? [...stateData.serial_queue] : [];
-  const map = {}; list.forEach(x => map[x.symbol] = x);
-  allSymbols.forEach(s => { if (!map[s]) list.push({ symbol: s, price: null, priority: 3, status_label: "ALL COINS", signal: "TAP FOR CHART", dist_pct: 99 }); });
-
-  const filtered = q ? list.filter(x => x.symbol.includes(q)) : list.slice(0, 90);
-  document.getElementById("qList").innerHTML = filtered.map((item, i) => {
-    const cls = item.priority === 1 ? "t-act" : item.priority === 2 ? "t-near" : "t-wat";
-    return `<div class="q-item" onclick="openCoin('${item.symbol}')">
-      <div><div style="font-weight:800;font-size:14px;">#${i+1} ${item.symbol.replace("USDT","/USDT")}</div>
-      <div class="sm">${item.signal} ${item.dist_pct < 50 ? "• Zone se "+item.dist_pct+"% door" : ""}</div></div>
-      <div style="text-align:right;"><span class="${cls}">${item.status_label}</span>
-      <div style="font-weight:700;font-size:13px;margin-top:3px;">${item.price ? "$"+item.price : "View"}</div></div>
-    </div>`;
-  }).join("");
-}
-
-function openDirect() {
-  let s = document.getElementById("searchBox").value.trim().toUpperCase().replace("/", "");
-  if (!s) return;
-  if (!s.endsWith("USDT")) s += "USDT";
-  openCoin(s);
-}
-
-function openCoin(sym) {
-  activeSym = sym;
-  goTab("chart", document.querySelectorAll(".nb")[1]);
-  loadTvChart(sym, activeTf);
-}
-
-function changeTf(tf, btn) {
-  activeTf = tf;
-  document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  loadTvChart(activeSym, tf);
-}
-
-async function loadTvChart(symbol, tf) {
-  try {
-    const raw = await (await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${tf}&limit=100`)).json();
-    if (!Array.isArray(raw)) return;
-
-    const formatted = raw.map(c => ({
-      time: Math.floor(c[0] / 1000),
-      open: parseFloat(c[1]), high: parseFloat(c[2]), low: parseFloat(c[3]), close: parseFloat(c[4])
-    }));
-
-    const last = formatted[formatted.length - 1];
-    const prevLow = Math.min(...formatted.slice(-14, -1).map(x => x.low));
-    const prevHigh = Math.max(...formatted.slice(-14, -1).map(x => x.high));
-
-    let signal = "WAIT (LIQUIDITY BUILDING)", entry = prevLow, sl = +(prevLow * 0.994).toFixed(6), target = prevHigh;
-    if (last.low < prevLow && last.close > prevLow && last.close > last.open) {
-      signal = "BUY ACTIVE"; entry = last.close; sl = +(last.low * 0.996).toFixed(6); target = +(entry + (entry - sl) * 2.5).toFixed(6);
-    } else if (last.high > prevHigh && last.close < prevHigh && last.close < last.open) {
-      signal = "SELL ACTIVE"; entry = last.close; sl = +(last.high * 1.004).toFixed(6); target = +(entry - (sl - entry) * 2.5).toFixed(6);
-    }
-
-    chartMeta = { symbol, tf, liveP: last.close, prevLow, prevHigh, signal, entry, sl, target };
-    document.getElementById("cTitle").innerText = symbol.replace("USDT", "/USDT");
-    document.getElementById("cPrice").innerText = "$" + last.close;
-    document.getElementById("cSig").innerText = signal;
-    document.getElementById("mEntry").innerText = entry;
-    document.getElementById("mSl").innerText = sl;
-    document.getElementById("mTp").innerText = target;
-
-    const container = document.getElementById("tvChart");
-    container.innerHTML = "";
-    chartObj = LightweightCharts.createChart(container, {
-      width: container.clientWidth, height: 265,
-      layout: { background: { color: "#060a12" }, textColor: "#94a3b8" },
-      grid: { vertLines: { color: "#111827" }, horzLines: { color: "#111827" } },
-      timeScale: { timeVisible: true, secondsVisible: false }
-    });
-    candleSeries = chartObj.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", borderVisible: false, wickUpColor: "#10b981", wickDownColor: "#ef4444" });
-    candleSeries.setData(formatted);
-
-    candleSeries.createPriceLine({ price: entry, color: "#3b82f6", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "BUY/ENTRY" });
-    candleSeries.createPriceLine({ price: sl, color: "#ef4444", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "SL" });
-    candleSeries.createPriceLine({ price: target, color: "#10b981", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "SELL/TARGET" });
-    chartObj.timeScale().fitContent();
-    calcInr();
-  } catch (e) {}
-}
-
-function calcInr() {
-  if (!chartMeta.entry) return;
-  const cap = parseFloat(document.getElementById("capInr").value) || 0;
-  const lev = parseFloat(document.getElementById("levInr").value) || 1;
-  const rPct = Math.abs(chartMeta.entry - chartMeta.sl) / chartMeta.entry;
-  const tPct = Math.abs(chartMeta.target - chartMeta.entry) / chartMeta.entry;
-  document.getElementById("inrProf").innerText = "₹" + Math.max(0, Math.round(cap * lev * (tPct - 0.0012)));
-  document.getElementById("inrLoss").innerText = "₹" + Math.round(cap * lev * (rPct + 0.0012));
-}
-
-function renderBacktest() {
-  if (!stateData || !stateData.backtest_summary) return;
-  const b = stateData.backtest_summary;
-  document.getElementById("btCharts").innerText = b.charts_tested;
-  document.getElementById("btAcc").innerText = b.accuracy_pct + "%";
-  document.getElementById("btRr").innerText = (b.net_rr >= 0 ? "+" : "") + b.net_rr + "R";
-  document.getElementById("btTot").innerText = b.total_setups;
-  document.getElementById("btW").innerText = b.wins;
-  document.getElementById("btL").innerText = b.losses;
-  document.getElementById("btPat").innerText = b.best_working_pattern;
-  document.getElementById("btBreak").innerText = `Downside Sweep Wins: ${b.low_sweep_wins} | Upside Trap Wins: ${b.high_sweep_wins}`;
-}
-
-function detectCoinInText(text) {
-  const words = text.toUpperCase().replace(/[^A-Z0-9]/g, " ").split(/\s+/);
-  const stopWords = new Set(["BTAO","BATAO","KYA","HAI","MEIN","SELL","BUY","KARU","KRA","PE","SE","KO","KA","KI","AI","CHART","NEWS","COIN","TRADE","ACTIVE","WALA","AANE","HISTORY","DEEP","TRAP","ALL","BTC","ETH","SOL"]);
-  for (const w of words) {
-    if (w.length >= 2 && w.length <= 10 && !stopWords.has(w)) {
-      const candidate = w.endsWith("USDT") ? w : w + "USDT";
-      if (allSymbols.includes(candidate)) return candidate;
-    }
-  }
-  for (const major of ["BTC", "ETH", "SOL", "SUI", "FIL", "ZEC", "XRP", "DOGE", "PEPE", "WIF", "AVAX", "LINK", "NEAR", "ADA", "APT", "INJ"]) {
-    if (words.includes(major)) return major + "USDT";
-  }
-  return null;
-}
-
-async function fetchMultiTimeframeHistory(symbol) {
-  const tfs = ["1M", "1w", "1d", "4h", "1h", "15m", "1m"];
-  const summary = {};
-  await Promise.all(tfs.map(async tf => {
-    try {
-      const k = await (await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${tf}&limit=36`)).json();
-      const highs = k.map(x => parseFloat(x[2])), lows = k.map(x => parseFloat(x[3])), closes = k.map(x => parseFloat(x[4]));
-      summary[tf] = {
-        candles_count: k.length,
-        all_time_range_high: Math.max(...highs),
-        all_time_range_low: Math.min(...lows),
-        recent_high: Math.max(...highs.slice(-6)),
-        recent_low: Math.min(...lows.slice(-6)),
-        current_close: closes[closes.length - 1]
-      };
-    } catch (e) {}
-  }));
-  try {
-    const oi = await (await fetch(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${symbol}`)).json();
-    summary.open_interest = oi.openInterest;
-  } catch (e) {}
-  return summary;
-}
-
-function runDeepMultiTimeframeAI() {
-  goTab("chat", document.querySelectorAll(".nb")[3]);
-  presetQ(`${activeSym} ke andar ghus kar 1m se 1M tak ka saalon ka poora itihaas, bade investors kahan ghuse the, retail crowd kaise trap ho rahi hai, aur aage kya hone ke aasaar hain—sab batao.`);
-}
-
-function presetQ(txt) {
-  document.getElementById("chatInput").value = txt;
-  askGemini();
-}
-
-async function callGeminiWithFallback(key, systemInstruction, userPrompt) {
-  const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
-  let lastErr = "Server busy";
-  for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    async function loadReport() {
+      const content = document.getElementById("content");
+      const status = document.getElementById("updatedAt");
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-goog-api-key": key },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [...chatHistory.slice(-4), { role: "user", parts: [{ text: userPrompt }] }]
-          })
-        });
-        const data = await res.json();
-        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (txt) return txt;
-        lastErr = data?.error?.message || "Model busy";
-      } catch (e) {
-        lastErr = e.message;
+        const res = await fetch("./live_report.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("live_report.json abhi nahi mili (HTTP " + res.status + ")");
+        reportData = await res.json();
+        if (!reportData.coins || reportData.coins.length === 0) {
+          throw new Error("live_report.json khali hai. GitHub Actions mein engine.py ko ek baar Run karo.");
+        }
+        status.textContent = "Updated: " + reportData.updated_at + " (" + reportData.timeframe + ")";
+        renderTabs();
+        renderCoin(activeIdx);
+      } catch (err) {
+        status.textContent = "Data load failed";
+        content.innerHTML = `<div class="error-box"><strong>Asli Data Error:</strong><br>${err.message}<br><br>Check karo ki GitHub Actions mein <b>24x7 Crypto Order Flow Engine</b> ek baar chal chuka ho aur <b>live_report.json</b> repo mein ban gayi ho.</div>`;
       }
-      await new Promise(r => setTimeout(r, 900));
     }
-  }
-  throw new Error(lastErr);
-}
 
-async function askGemini() {
-  const key = localStorage.getItem("gemini_api_key");
-  if (!key) return alert("Pehle upar apni Gemini API Key paste karke Save Key dabao!");
+    function renderTabs() {
+      const tabs = document.getElementById("tabs");
+      tabs.innerHTML = reportData.coins.map((c, i) => {
+        const name = c.symbol.replace("USDT", "");
+        return `<div class="tab ${i === activeIdx ? "active" : ""}" onclick="selectCoin(${i})">${name}</div>`;
+      }).join("");
+    }
 
-  const inp = document.getElementById("chatInput");
-  const q = inp.value.trim();
-  if (!q) return;
+    function selectCoin(i) {
+      activeIdx = i;
+      renderTabs();
+      renderCoin(i);
+    }
 
-  const detected = detectCoinInText(q);
-  if (detected && detected !== activeSym) {
-    activeSym = detected;
-    await loadTvChart(activeSym, activeTf);
-  }
+    function calcRisk(entry, sl, tp) {
+      const margin = parseFloat(document.getElementById("marginInr")?.value || 1100);
+      const lev = parseFloat(document.getElementById("levInput")?.value || 10);
+      const out = document.getElementById("riskResult");
+      if (!out || !sl || !entry) return;
+      const posSize = margin * lev;
+      const slPct = Math.abs(entry - sl) / entry;
+      const tpPct = Math.abs(tp - entry) / entry;
+      const riskInr = (posSize * slPct).toFixed(0);
+      const rewardInr = (posSize * tpPct).toFixed(0);
+      out.innerHTML = `Position: <b>₹${posSize.toLocaleString("en-IN")}</b> | SL Risk: <span class="red">~₹${riskInr}</span> | Target Profit: <span class="green">~₹${rewardInr}</span>`;
+    }
 
-  const log = document.getElementById("chatLog");
-  log.innerHTML += `<div style="margin-top:10px;color:#93c5fd;"><b>Tum:</b> ${q}</div>`;
-  inp.value = "";
-  const loadId = "ld_" + Date.now();
-  log.innerHTML += `<div id="${loadId}" style="margin-top:6px;color:#94a3b8;"><i>${activeSym} ka 1m se 1M tak ka data aur market news padh raha hoon...</i></div>`;
-  log.scrollTop = log.scrollHeight;
+    function renderCoin(i) {
+      const c = reportData.coins[i];
+      const deltaClass = c.taker_delta >= 0 ? "green" : "red";
+      const histClass = c.avg_move_after_similar_setup_pct >= 0 ? "green" : "red";
 
-  try {
-    const mtfData = await fetchMultiTimeframeHistory(activeSym);
-    let newsHeadlines = [];
-    try {
-      const nr = await (await fetch("https://min-api.cryptocompare.com/data/v2/news/?lang=EN")).json();
-      newsHeadlines = (nr.Data || []).slice(0, 4).map(n => n.title);
-    } catch (e) {}
+      const notesHtml = (c.reader_notes || []).map(n => `<div class="note">${n}</div>`).join("");
+      const matchesHtml = (c.recent_matches || []).map(m => {
+        const cls = m.next_4_candle_move_pct >= 0 ? "green" : "red";
+        return `<div class="row"><span>${m.time}</span><span class="${cls}">${m.next_4_candle_move_pct >= 0 ? "+" : ""}${m.next_4_candle_move_pct}%</span></div>`;
+      }).join("") || `<div class="row"><span>Is candle jaisa purana match nahi mila</span></div>`;
 
-    const contextPayload = {
-      active_coin: activeSym,
-      current_chart_levels: chartMeta,
-      multi_timeframe_history_1m_to_1M: mtfData,
-      user_inr_margin: document.getElementById("capInr").value,
-      user_leverage: document.getElementById("levInr").value,
-      serial_top_5: stateData ? stateData.serial_queue.slice(0, 5) : [],
-      backtest_24x7: stateData ? stateData.backtest_summary : {},
-      live_crypto_news: newsHeadlines
-    };
+      const newsHtml = (c.news || []).map(n => `
+        <a class="news-item" href="${n.url}" target="_blank" rel="noopener">
+          <div class="news-title">${n.title}</div>
+          <div class="news-src">${n.source}</div>
+        </a>
+      `).join("") || `<div class="row"><span>Abhi koi fresh news nahi mili</span></div>`;
 
-    const systemInstruction = "Tum ek elite Institutional Crypto Order-Flow Analyst ho jo retail indicators (RSI, MACD, trendlines) bilkul use nahi karte. Tumhara kaam 1m se 1M tak ke multi-year candle data, Open Interest, liquidity pools, stop-loss hunts, aur crowd psychology ko jod kar Hinglish mein seedha, gehra, aur actionable analysis dena hai. Agar user apni koi active trade position (jaise '5866 pe sell kra hai') bataye toh us coin ke current price aur liquidity structure ke hisaab se turant bataye ki position safe hai ya trap mein hai, aur exact SL/Target kya rakhna chahiye.";
+      const setupHtml = c.setup === "WAIT"
+        ? `<div class="note">${c.reason}</div>`
+        : `
+          <div class="row"><span>Reason</span><span>${c.reason}</span></div>
+          <div class="row"><span>Entry</span><b>$${c.entry}</b></div>
+          <div class="row"><span>Stop-Loss</span><span class="red">$${c.stop_loss}</span></div>
+          <div class="row"><span>Target (2.5R)</span><span class="green">$${c.target_2_5R}</span></div>
+          <div style="margin-top:12px;">
+            <div class="calc-inputs">
+              <div><label class="stat-label">CoinDCX Margin (₹)</label><input id="marginInr" type="number" value="1100" oninput="calcRisk(${c.entry}, ${c.stop_loss}, ${c.target_2_5R})"/></div>
+              <div><label class="stat-label">Leverage (x)</label><input id="levInput" type="number" value="10" oninput="calcRisk(${c.entry}, ${c.stop_loss}, ${c.target_2_5R})"/></div>
+            </div>
+            <div class="stat-label" id="riskResult" style="font-size:12.5px; color:#e2e8f0;"></div>
+          </div>
+        `;
 
-    const userPrompt = `Live Market & Multi-Timeframe Data:\n${JSON.stringify(contextPayload)}\n\nUser Message: ${q}`;
-    const ans = await callGeminiWithFallback(key, systemInstruction, userPrompt);
+      document.getElementById("content").innerHTML = `
+        <div class="card">
+          <div class="hero">
+            <div>
+              <div class="stat-label">${c.symbol} Live Price</div>
+              <div class="price">$${c.price}</div>
+            </div>
+            <div class="badge ${c.setup}">${c.setup}</div>
+          </div>
+          <div class="grid">
+            <div class="stat">
+              <div class="stat-label">Open Interest</div>
+              <div class="stat-val">${Number(c.open_interest).toLocaleString("en-IN", { maximumFractionDigits: 0 })}</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Funding Rate</div>
+              <div class="stat-val">${c.funding_rate_pct}%</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Volume Ratio</div>
+              <div class="stat-val">${c.volume_ratio}x</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Taker Delta</div>
+              <div class="stat-val ${deltaClass}">${c.taker_delta >= 0 ? "+" : ""}${Number(c.taker_delta).toLocaleString("en-IN", { maximumFractionDigits: 0 })}</div>
+            </div>
+          </div>
+        </div>
 
-    chatHistory.push({ role: "user", parts: [{ text: q }] });
-    chatHistory.push({ role: "model", parts: [{ text: ans }] });
-    document.getElementById(loadId).innerHTML = `<b>Gemini AI:</b> ${ans}`;
-  } catch (err) {
-    document.getElementById(loadId).innerHTML = `<b>Note:</b> Server par abhi heavy load hai (${err.message}). 5 second baad dubara Send dabao.`;
-  }
-  log.scrollTop = log.scrollHeight;
-}
-</script>
+        <div class="card">
+          <div class="card-title">Live Chart Reader (Hinglish)</div>
+          ${notesHtml}
+        </div>
+
+        <div class="card">
+          <div class="card-title">Live Trade Setup</div>
+          ${setupHtml}
+        </div>
+
+        <div class="card">
+          <div class="card-title">Historical Pattern Match (200 Candles)</div>
+          <div class="row"><span>Total Matches Mile</span><b>${c.historical_matches_count} baar</b></div>
+          <div class="row"><span>Agli 4 Candles Avg Move</span><span class="${histClass}">${c.avg_move_after_similar_setup_pct >= 0 ? "+" : ""}${c.avg_move_after_similar_setup_pct}%</span></div>
+          ${matchesHtml}
+        </div>
+
+        <div class="card">
+          <div class="card-title">Latest Coin News</div>
+          ${newsHtml}
+        </div>
+      `;
+
+      if (c.setup !== "WAIT") {
+        calcRisk(c.entry, c.stop_loss, c.target_2_5R);
+      }
+    }
+
+    loadReport();
+  </script>
 </body>
 </html>
